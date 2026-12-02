@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -17,13 +17,58 @@ export const Route = createFileRoute("/class-pickup")({
   component: ClassPickup,
 });
 
+const pickupAttemptSchema = z.object({
+  popupId: z.string().uuid(),
+  requestId: z.string().uuid(),
+  buyer: z.string(),
+  total: z.number(),
+  items: z.record(z.string(), z.number()),
+  confirmed: z.boolean(),
+});
+
+type PickupAttempt = z.infer<typeof pickupAttemptSchema>;
+
+const declinedMessages = new Set([
+  "Pop-up not found.",
+  "This pop-up has closed.",
+  "Stock has changed. Refresh and check what is available.",
+  "Select at least one item.",
+]);
+
 function ClassPickup() {
   const { code } = Route.useSearch();
+  return <PickupForm key={code} code={code} />;
+}
+
+function PickupForm({ code }: { code?: string }) {
   const browse = useServerFn(browseClassPopup);
   const reserve = useServerFn(reserveClassPickup);
   const [buyer, setBuyer] = useState("");
   const [values, setValues] = useState<Record<string, number>>({});
-  const [requestId, setRequestId] = useState("");
+  const [attempt, setAttempt] = useState<PickupAttempt>();
+  const [storageReady, setStorageReady] = useState(false);
+  const submitting = useRef(false);
+  const storageKey = `einyornose:pickup:${code}`;
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) setAttempt(pickupAttemptSchema.safeParse(JSON.parse(saved)).data);
+    } catch {
+      // The receipt still works in memory when storage is unavailable.
+    }
+    setStorageReady(true);
+  }, [storageKey]);
+
+  function saveAttempt(next?: PickupAttempt) {
+    setAttempt(next);
+    try {
+      if (next) sessionStorage.setItem(storageKey, JSON.stringify(next));
+      else sessionStorage.removeItem(storageKey);
+    } catch {
+      // Keep the in-memory confirmation available.
+    }
+  }
   const stock = useQuery({
     queryKey: ["class-pickup", code],
     queryFn: () => browse({ data: { code: code! } }),
@@ -32,22 +77,40 @@ function ClassPickup() {
   });
   const run = stock.data?.run;
   const request = useMutation({
-    mutationFn: (id: string) =>
+    mutationFn: (pickup: PickupAttempt) =>
       reserve({
         data: {
           code: code!,
-          popupId: run!.id,
-          buyer,
-          requestId: id,
-          items: selectedQuantities(values),
+          popupId: pickup.popupId,
+          buyer: pickup.buyer,
+          requestId: pickup.requestId,
+          items: pickup.items,
         },
       }),
-    onSuccess: () => {
+    onSuccess: (_, pickup) => {
       setValues({});
-      setRequestId("");
+      saveAttempt({ ...pickup, confirmed: true });
     },
-    onSettled: () => stock.refetch(),
+    onError: (error) => {
+      if (declinedMessages.has(error.message)) {
+        setValues({});
+        saveAttempt();
+      }
+    },
+    onSettled: () => {
+      submitting.current = false;
+      void stock.refetch();
+    },
   });
+
+  function sendPickup(pickup: PickupAttempt) {
+    if (submitting.current) return;
+    submitting.current = true;
+    saveAttempt(pickup);
+    request.mutate(pickup);
+  }
+
+  const currentAttempt = attempt && (!run || attempt.popupId === run.id) ? attempt : undefined;
   const rows = stock.data?.stock ?? [];
   const total = rows.reduce((sum, row) => sum + row.price * (values[row.product_id] || 0), 0);
   return (
@@ -55,25 +118,70 @@ function ClassPickup() {
       <p className="font-semibold text-primary">Einyornose</p>
       <h1 className="text-3xl font-bold">{run?.label ?? "Class pickup"}</h1>
       <p>Collect in class and pay at handover.</p>
-      {request.isSuccess && (
-        <p role="status" className="rounded-lg bg-secondary p-3">
-          Pickup requested. Give the seller your name when you collect.
-        </p>
+      {currentAttempt?.confirmed && (
+        <section className="surface-card space-y-3 border border-primary/30 p-5">
+          <div role="status">
+            <h2 className="text-2xl font-bold text-primary">Order received</h2>
+            <p className="mt-2">
+              Your pickup is booked under <strong>{currentAttempt.buyer}</strong>. Give that name
+              when you collect.
+            </p>
+            <p className="mt-2 font-semibold">
+              Pay {formatCedis(currentAttempt.total)} at handover.
+            </p>
+          </div>
+          {run && (
+            <button
+              type="button"
+              className="rounded-lg border px-4 py-2 font-semibold"
+              onClick={() => {
+                setBuyer(currentAttempt.buyer);
+                saveAttempt();
+                request.reset();
+              }}
+            >
+              Place another order
+            </button>
+          )}
+        </section>
       )}
-      {request.error && <p role="alert">{request.error.message}</p>}
+      {currentAttempt && !currentAttempt.confirmed && (
+        <section className="surface-card space-y-3 p-5">
+          <p role="status">
+            {request.isPending
+              ? "Sending your pickup request…"
+              : "We haven’t confirmed your pickup yet. Retry to check the same order."}
+          </p>
+          <button
+            type="button"
+            className="rounded-lg bg-primary px-4 py-2 font-bold text-primary-foreground disabled:opacity-50"
+            disabled={request.isPending}
+            onClick={() => sendPickup(currentAttempt)}
+          >
+            {request.isPending ? "Sending…" : "Retry this order"}
+          </button>
+        </section>
+      )}
+      {request.error && !currentAttempt && <p role="alert">{request.error.message}</p>}
       {!code && <p>Open the pickup link shared with your class.</p>}
       {code && stock.isPending && <p>Checking availability…</p>}
       {stock.isError && <p role="alert">Could not load stock. Refresh to try again.</p>}
       {stock.isSuccess && !run && <p>There is no open pop-up on this link.</p>}
-      {run && (
+      {run && storageReady && !currentAttempt && (
         <form
           className="surface-card space-y-3 p-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (request.isPending || total <= 0) return;
-            const id = requestId || crypto.randomUUID();
-            setRequestId(id);
-            request.mutate(id);
+            const name = buyer.trim();
+            if (request.isPending || total <= 0 || name.length < 2) return;
+            sendPickup({
+              popupId: run.id,
+              requestId: crypto.randomUUID(),
+              buyer: name,
+              total,
+              items: selectedQuantities(values),
+              confirmed: false,
+            });
           }}
         >
           <label className="block">
@@ -84,10 +192,7 @@ function ClassPickup() {
               minLength={2}
               maxLength={80}
               value={buyer}
-              onChange={(event) => {
-                setBuyer(event.target.value);
-                setRequestId("");
-              }}
+              onChange={(event) => setBuyer(event.target.value)}
               disabled={request.isPending}
             />
           </label>
@@ -100,15 +205,12 @@ function ClassPickup() {
                 detail: `${formatCedis(row.price)} · ${row.remaining} left`,
               }))}
               values={values}
-              onChange={(next) => {
-                setValues(next);
-                setRequestId("");
-              }}
+              onChange={setValues}
             />
           </fieldset>
           <button
             className="w-full rounded-xl bg-primary p-3 font-bold text-primary-foreground disabled:opacity-50"
-            disabled={!total || request.isPending}
+            disabled={!total || request.isPending || buyer.trim().length < 2}
           >
             {request.isPending ? "Sending…" : `Request pickup · ${formatCedis(total)}`}
           </button>
