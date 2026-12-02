@@ -14,10 +14,12 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ClassPickupRouteImport } from './routes/class-pickup'
 import { Route as OrderConfirmationRouteImport } from './routes/order-confirmation'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedStaffClassPopupRouteImport } from './routes/_authenticated/staff/class-popup'
 import { Route as AuthenticatedStaffDashboardRouteImport } from './routes/_authenticated/staff/dashboard'
 import { Route as AuthenticatedStaffFinanceRouteImport } from './routes/_authenticated/staff/finance'
 
@@ -45,6 +47,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClassPickupRoute = ClassPickupRouteImport.update({
+  id: '/class-pickup',
+  path: '/class-pickup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrderConfirmationRoute = OrderConfirmationRouteImport.update({
   id: '/order-confirmation',
   path: '/order-confirmation',
@@ -65,6 +72,12 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStaffClassPopupRoute =
+  AuthenticatedStaffClassPopupRouteImport.update({
+    id: '/staff/class-popup',
+    path: '/staff/class-popup',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStaffDashboardRoute =
   AuthenticatedStaffDashboardRouteImport.update({
     id: '/staff/dashboard',
@@ -83,10 +96,12 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
+  '/class-pickup': typeof ClassPickupRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/staff': typeof StaffRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/staff/class-popup': typeof AuthenticatedStaffClassPopupRoute
   '/staff/dashboard': typeof AuthenticatedStaffDashboardRoute
   '/staff/finance': typeof AuthenticatedStaffFinanceRoute
 }
@@ -95,10 +110,12 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
+  '/class-pickup': typeof ClassPickupRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/staff': typeof StaffRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/staff/class-popup': typeof AuthenticatedStaffClassPopupRoute
   '/staff/dashboard': typeof AuthenticatedStaffDashboardRoute
   '/staff/finance': typeof AuthenticatedStaffFinanceRoute
 }
@@ -109,10 +126,12 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
+  '/class-pickup': typeof ClassPickupRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/staff': typeof StaffRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/staff/class-popup': typeof AuthenticatedStaffClassPopupRoute
   '/_authenticated/staff/dashboard': typeof AuthenticatedStaffDashboardRoute
   '/_authenticated/staff/finance': typeof AuthenticatedStaffFinanceRoute
 }
@@ -123,10 +142,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cart'
     | '/checkout'
+    | '/class-pickup'
     | '/order-confirmation'
     | '/staff'
     | '/admin'
     | '/settings'
+    | '/staff/class-popup'
     | '/staff/dashboard'
     | '/staff/finance'
   fileRoutesByTo: FileRoutesByTo
@@ -135,10 +156,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cart'
     | '/checkout'
+    | '/class-pickup'
     | '/order-confirmation'
     | '/staff'
     | '/admin'
     | '/settings'
+    | '/staff/class-popup'
     | '/staff/dashboard'
     | '/staff/finance'
   id:
@@ -148,10 +171,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cart'
     | '/checkout'
+    | '/class-pickup'
     | '/order-confirmation'
     | '/staff'
     | '/_authenticated/admin'
     | '/_authenticated/settings'
+    | '/_authenticated/staff/class-popup'
     | '/_authenticated/staff/dashboard'
     | '/_authenticated/staff/finance'
   fileRoutesById: FileRoutesById
@@ -162,6 +187,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
+  ClassPickupRoute: typeof ClassPickupRoute
   OrderConfirmationRoute: typeof OrderConfirmationRoute
   StaffRoute: typeof StaffRoute
 }
@@ -203,6 +229,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/class-pickup': {
+      id: '/class-pickup'
+      path: '/class-pickup'
+      fullPath: '/class-pickup'
+      preLoaderRoute: typeof ClassPickupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/order-confirmation': {
       id: '/order-confirmation'
       path: '/order-confirmation'
@@ -231,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/staff/class-popup': {
+      id: '/_authenticated/staff/class-popup'
+      path: '/staff/class-popup'
+      fullPath: '/staff/class-popup'
+      preLoaderRoute: typeof AuthenticatedStaffClassPopupRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/staff/dashboard': {
       id: '/_authenticated/staff/dashboard'
       path: '/staff/dashboard'
@@ -251,6 +291,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedStaffClassPopupRoute: typeof AuthenticatedStaffClassPopupRoute
   AuthenticatedStaffDashboardRoute: typeof AuthenticatedStaffDashboardRoute
   AuthenticatedStaffFinanceRoute: typeof AuthenticatedStaffFinanceRoute
 }
@@ -258,6 +299,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedStaffClassPopupRoute: AuthenticatedStaffClassPopupRoute,
   AuthenticatedStaffDashboardRoute: AuthenticatedStaffDashboardRoute,
   AuthenticatedStaffFinanceRoute: AuthenticatedStaffFinanceRoute,
 }
@@ -271,6 +313,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
+  ClassPickupRoute: ClassPickupRoute,
   OrderConfirmationRoute: OrderConfirmationRoute,
   StaffRoute: StaffRoute,
 }

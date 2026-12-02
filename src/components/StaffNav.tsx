@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ClipboardList, Home, LogOut, Settings, WalletCards } from "lucide-react";
+import { ClipboardList, Home, LogOut, Settings, Store, WalletCards } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyAccess } from "@/lib/staff.functions";
 
@@ -19,6 +19,9 @@ export function StaffNav() {
       : null,
     access.data?.canViewFinance
       ? { to: "/staff/finance" as const, label: "Finance", icon: WalletCards }
+      : null,
+    access.data?.isOwner
+      ? { to: "/staff/class-popup" as const, label: "Class pop-up", icon: Store }
       : null,
     access.data?.isOwner ? { to: "/settings" as const, label: "Settings", icon: Settings } : null,
   ].filter((link) => link !== null);
