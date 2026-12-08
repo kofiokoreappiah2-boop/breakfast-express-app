@@ -217,6 +217,17 @@ function Session({ group, owner }: { group?: PopupClass; owner: boolean }) {
   const open = run?.open === true;
   const taking = open && run.taking_orders;
   const pickups = sales.filter((sale) => sale.status === "Pickup");
+  const waitingItems = new Map<string, { label: string; quantity: number }>();
+  for (const pickup of pickups) {
+    for (const item of pickup.items) {
+      const key = item.productId || item.label;
+      const existing = waitingItems.get(key);
+      waitingItems.set(key, {
+        label: existing?.label ?? item.label,
+        quantity: (existing?.quantity ?? 0) + item.quantity,
+      });
+    }
+  }
   const served = sales.filter((sale) => sale.status === "Served");
   const completed = sales.filter((sale) => sale.status === "Completed");
   const posted = completed.filter((sale) => sale.payment_status === "Posted");
@@ -335,8 +346,29 @@ function Session({ group, owner }: { group?: PopupClass; owner: boolean }) {
           <h2 className="text-xl font-bold">{run.label}</h2>
           <p>
             Confirmed {formatCedis(completed.reduce((sum, sale) => sum + sale.amount, 0))} ·{" "}
-            {pickups.length} awaiting pickup · {served.length} to reconcile
+            {served.length} to reconcile
           </p>
+          {open && (
+            <section className="space-y-2 rounded-xl border bg-secondary/30 p-3">
+              <h3 className="font-bold">
+                Waiting order summary · {pickups.length} {pickups.length === 1 ? "order" : "orders"}
+              </h3>
+              {waitingItems.size ? (
+                <dl className="grid gap-2 sm:grid-cols-2">
+                  {[...waitingItems].sort(([, a], [, b]) => a.label.localeCompare(b.label)).map(
+                    ([key, item]) => (
+                      <div key={key} className="flex justify-between gap-3 rounded-lg bg-card px-3 py-2">
+                        <dt>{item.label}</dt>
+                        <dd className="font-bold tabular-nums">{item.quantity}</dd>
+                      </div>
+                    ),
+                  )}
+                </dl>
+              ) : (
+                <p>No items waiting for pickup.</p>
+              )}
+            </section>
+          )}
           {open && (
             <div className="flex flex-wrap gap-2">
               {taking && (
