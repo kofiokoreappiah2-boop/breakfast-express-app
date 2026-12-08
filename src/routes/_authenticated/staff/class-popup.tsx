@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { PopupQuantities, selectedQuantities } from "@/components/PopupQuantities";
 import { StaffNav } from "@/components/StaffNav";
+import { PickupImageEditor } from "@/components/PickupImageEditor";
 import {
   configurePopupClass,
   listPopupClasses,
@@ -13,6 +14,7 @@ import {
   type PopupClass,
 } from "@/lib/class-popup.functions";
 import { formatCedis } from "@/lib/format";
+import { defaultApron } from "@/lib/pickup-images";
 
 export const Route = createFileRoute("/_authenticated/staff/class-popup")({
   head: () => ({
@@ -77,6 +79,23 @@ function Seller() {
             }}
           />
         )}
+        {owners && !creating && group && (
+          <PickupImageEditor key={group.id} classId={group.id} title="Representative portrait"
+            value={group.portrait ?? null} preview={group.portraitPreview} />
+        )}
+        {owners && !creating && (
+          <details className="surface-card p-4">
+            <summary className="cursor-pointer font-bold">Apron for all classes</summary>
+            <div className="mt-3">
+              {config.data?.apron === undefined ? (
+                <p role="alert">Could not load the apron setting. Refresh to try again.</p>
+              ) : (
+                <PickupImageEditor title="Official Einyornose Representative Apron Image"
+                  value={config.data.apron} fallback={defaultApron} />
+              )}
+            </div>
+          </details>
+        )}
         {config.data && (owners || group) && !creating && (
           <Session key={choice} group={group} owner={owners} />
         )}
@@ -110,7 +129,6 @@ function ClassSetup({ group, onSaved }: { group?: PopupClass; onSaved: () => voi
             repEmail: read("email"),
             repName: read("repName"),
             momo: read("momo"),
-            portrait: read("portrait"),
             payees: {
               delivery: read("delivery"),
               manager: read("manager"),
@@ -146,15 +164,6 @@ function ClassSetup({ group, onSaved }: { group?: PopupClass; onSaved: () => voi
             type="tel"
             pattern="0[0-9]{9}"
             defaultValue={group?.momo ?? ""}
-          />
-        </label>
-        <label className="sm:col-span-2">
-          Approved rep portrait (HTTPS image URL)
-          <input
-            className={input}
-            name="portrait"
-            type="url"
-            defaultValue={group?.portrait ?? ""}
           />
         </label>
         {roleFields.map((field) => (

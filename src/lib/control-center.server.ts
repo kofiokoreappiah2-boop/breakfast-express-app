@@ -55,17 +55,21 @@ export async function storeImage(
   contentType: string,
   base64: string,
 ) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const clean = base64.includes(",") ? base64.slice(base64.indexOf(",") + 1) : base64;
   const binary = Uint8Array.from(atob(clean), (c) => c.charCodeAt(0));
   const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-60);
   const path = `${prefix}/${Date.now()}-${safeName}`;
+  await storeImageBytes(path, contentType, binary);
+  return path;
+}
+
+export async function storeImageBytes(path: string, contentType: string, binary: Uint8Array) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.storage.from(BUCKET).upload(path, binary, {
     contentType: contentType || "image/jpeg",
     upsert: false,
   });
   if (error) throw new Error("Could not upload the image.");
-  return path;
 }
 
 export async function removeImage(path: string | null | undefined) {

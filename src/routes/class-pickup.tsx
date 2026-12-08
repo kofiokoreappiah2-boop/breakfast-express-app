@@ -6,6 +6,7 @@ import { z } from "zod";
 import { PopupQuantities, selectedQuantities } from "@/components/PopupQuantities";
 import { browseClassPopup, reserveClassPickup } from "@/lib/class-popup.functions";
 import { formatCedis } from "@/lib/format";
+import { defaultApron, displayPickupImage, pickupImageWidth, pickupImageHeight } from "@/lib/pickup-images";
 
 export const Route = createFileRoute("/class-pickup")({
   validateSearch: (search) => ({
@@ -34,6 +35,8 @@ const declinedMessages = new Set([
   "Stock has changed. Refresh and check what is available.",
   "Select at least one item.",
 ]);
+
+const pickupImageClass = "aspect-[4/5] w-full rounded-xl object-cover";
 
 function ClassPickup() {
   const { code } = Route.useSearch();
@@ -118,27 +121,30 @@ function PickupForm({ code }: { code?: string }) {
     <main className="mx-auto max-w-lg space-y-4 p-5">
       <p className="font-semibold text-primary">Einyornose</p>
       <h1 className="text-3xl font-bold">{profile?.label ?? run?.label ?? "Class pickup"}</h1>
-      {profile && (
-        <div className="grid max-w-xs grid-cols-2 gap-3">
+      {(profile || run) && (
+        <div className="grid max-w-xs grid-cols-2 items-start gap-3">
           <div>
-            {profile.portrait && (
+            {profile?.portrait && (
               <img
-                src={profile.portrait}
+                src={displayPickupImage(profile.portrait)}
                 alt={profile.repName ?? "Class rep"}
+                width={pickupImageWidth}
+                height={pickupImageHeight}
                 referrerPolicy="no-referrer"
-                className="aspect-[4/5] w-full rounded-xl object-cover"
+                className={pickupImageClass}
               />
             )}
-            {profile.repName && (
+            {profile?.repName && (
               <p className="mt-1 text-sm font-semibold">{profile.repName} · Class rep</p>
             )}
           </div>
           <img
-            src="/class-pickup-apron.webp"
-            alt="Einyornose plum apron hanging on a peg"
-            width={640}
-            height={800}
-            className="aspect-[4/5] w-full rounded-xl object-contain"
+            src={stock.data?.apron ? displayPickupImage(stock.data.apron) : defaultApron}
+            alt="Official Einyornose representative apron"
+            width={pickupImageWidth}
+            height={pickupImageHeight}
+            referrerPolicy="no-referrer"
+            className={pickupImageClass}
           />
         </div>
       )}

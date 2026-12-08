@@ -23,6 +23,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedStaffClassPopupRouteImport } from './routes/_authenticated/staff/class-popup'
 import { Route as AuthenticatedStaffDashboardRouteImport } from './routes/_authenticated/staff/dashboard'
 import { Route as AuthenticatedStaffFinanceRouteImport } from './routes/_authenticated/staff/finance'
+import { Route as ApiPickupImageFileRouteImport } from './routes/api/pickup-image.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -96,6 +97,11 @@ const AuthenticatedStaffFinanceRoute =
     path: '/staff/finance',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPickupImageFileRoute = ApiPickupImageFileRouteImport.update({
+  id: '/api/pickup-image/$file',
+  path: '/api/pickup-image/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/staff/class-popup': typeof AuthenticatedStaffClassPopupRoute
   '/staff/dashboard': typeof AuthenticatedStaffDashboardRoute
   '/staff/finance': typeof AuthenticatedStaffFinanceRoute
+  '/api/pickup-image/$file': typeof ApiPickupImageFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/staff/class-popup': typeof AuthenticatedStaffClassPopupRoute
   '/staff/dashboard': typeof AuthenticatedStaffDashboardRoute
   '/staff/finance': typeof AuthenticatedStaffFinanceRoute
+  '/api/pickup-image/$file': typeof ApiPickupImageFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/_authenticated/staff/class-popup': typeof AuthenticatedStaffClassPopupRoute
   '/_authenticated/staff/dashboard': typeof AuthenticatedStaffDashboardRoute
   '/_authenticated/staff/finance': typeof AuthenticatedStaffFinanceRoute
+  '/api/pickup-image/$file': typeof ApiPickupImageFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/staff/class-popup'
     | '/staff/dashboard'
     | '/staff/finance'
+    | '/api/pickup-image/$file'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/staff/class-popup'
     | '/staff/dashboard'
     | '/staff/finance'
+    | '/api/pickup-image/$file'
   id:
     | '__root__'
     | '/'
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/_authenticated/staff/class-popup'
     | '/_authenticated/staff/dashboard'
     | '/_authenticated/staff/finance'
+    | '/api/pickup-image/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -203,6 +215,7 @@ export interface RootRouteChildren {
   OrderConfirmationRoute: typeof OrderConfirmationRoute
   ResetStaffPasswordRoute: typeof ResetStaffPasswordRoute
   StaffRoute: typeof StaffRoute
+  ApiPickupImageFileRoute: typeof ApiPickupImageFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -305,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffFinanceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/pickup-image/$file': {
+      id: '/api/pickup-image/$file'
+      path: '/api/pickup-image/$file'
+      fullPath: '/api/pickup-image/$file'
+      preLoaderRoute: typeof ApiPickupImageFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -337,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrderConfirmationRoute: OrderConfirmationRoute,
   ResetStaffPasswordRoute: ResetStaffPasswordRoute,
   StaffRoute: StaffRoute,
+  ApiPickupImageFileRoute: ApiPickupImageFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

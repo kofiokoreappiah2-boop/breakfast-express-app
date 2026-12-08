@@ -3,6 +3,12 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
+import {
+  maxPickupImageBytes,
+  pickupImagePath,
+  pickupImageUrl,
+  storedPickupImagePath,
+} from "@/lib/pickup-images";
 
 export type PopupState = {
   run?: {
@@ -14,6 +20,7 @@ export type PopupState = {
     settlement: Settlement | null;
   };
   profile?: { label: string; repName?: string; portrait?: string; momo?: string };
+  apron?: string;
   stock: { product_id: string; label: string; price: number; remaining: number }[];
   sales: {
     id: string;
@@ -47,6 +54,7 @@ export type PopupClass = {
   rep_name?: string;
   momo?: string;
   portrait?: string;
+  portraitPreview?: string;
   payees: Partial<Record<"delivery" | "manager" | "social" | "finance", string>>;
 };
 
@@ -120,7 +128,17 @@ async function popupRpc<T>(action: string, data: Json = {}, staff?: string): Pro
 
 export const browseClassPopup = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ code: uuid }).parse(input))
-  .handler(({ data }) => popupRpc<PopupState>("browse", data));
+  .handler(async ({ data }) => {
+    const state = await popupRpc<PopupState>("browse", data);
+    if (!state.profile && !state.run) return state;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: settings } = await supabaseAdmin
+      .from("business_settings")
+      .select("popup_apron_url")
+      .eq("id", true)
+      .maybeSingle();
+    return { ...state, apron: settings?.popup_apron_url ?? undefined };
+  });
 
 export const reserveClassPickup = createServerFn({ method: "POST" })
   .validator((input: unknown) =>
@@ -180,7 +198,24 @@ export const listPopupClasses = createServerFn({ method: "GET" })
       isOwner ? query : query.eq("rep_id", context.userId).eq("active", true)
     ).returns<PopupClass[]>();
     if (error) throw new Error("Could not load your classes.");
-    return { isOwner, classes: data };
+    if (!isOwner) return { isOwner, classes: data, apron: null };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { signImagePaths } = await import("@/lib/images.server");
+    const [settings, previews] = await Promise.all([
+      supabaseAdmin.from("business_settings").select("popup_apron_url").eq("id", true).single(),
+      signImagePaths(
+        data.flatMap(({ portrait }) => {
+          const path = storedPickupImagePath(portrait);
+          return path ? [path] : [];
+        }),
+      ),
+    ]);
+    const classes = data.map((group) => {
+      const portraitPreview = previews[storedPickupImagePath(group.portrait) ?? ""];
+      return portraitPreview ? { ...group, portraitPreview } : group;
+    });
+    return { isOwner, classes, apron: settings.data?.popup_apron_url };
   });
 
 export const loadPopupHistory = createServerFn({ method: "GET" })
@@ -207,7 +242,6 @@ export const configurePopupClass = createServerFn({ method: "POST" })
           .trim()
           .regex(/^0\d{9}$/)
           .optional(),
-        portrait: z.string().url().startsWith("https://").max(500).optional(),
         payees: z.object({
           delivery: shortName.optional(),
           manager: shortName.optional(),
@@ -222,17 +256,99 @@ export const configurePopupClass = createServerFn({ method: "POST" })
     const { assertOwner } = await import("@/lib/control-center.server");
     await assertOwner(context);
     const db = await database();
-    const { error } = await db.rpc("configure_popup_class", {
+    const { error } = await db.rpc("configure_popup_class_preserving_portrait", {
       p_id: data.id ?? null,
       p_label: data.label,
       p_email: data.repEmail ?? null,
       p_rep_name: data.repName ?? null,
       p_momo: data.momo ?? null,
-      p_portrait: data.portrait ?? null,
       p_payees: data.payees,
       p_active: data.active,
     });
     if (error)
       throw new Error(error.code === "P0001" ? error.message : "Could not save the class setup.");
+    return { ok: true };
+  });
+
+const pickupImageChange = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("upload"),
+    type: z.enum(["image/webp", "image/jpeg"]),
+    base64: z
+      .string()
+      .min(16)
+      .max(Math.ceil(maxPickupImageBytes / 3) * 4)
+      .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+  }),
+  z.object({
+    action: z.literal("url"),
+    url: z
+      .string()
+      .trim()
+      .url()
+      .startsWith("https://")
+      .max(500)
+      .refine(
+        (url) => !storedPickupImagePath(url),
+        "Choose Upload image for Einyornose-hosted photos.",
+      ),
+  }),
+  z.object({ action: z.literal("remove") }),
+]);
+export type PickupImageChange = z.infer<typeof pickupImageChange>;
+
+export const savePickupImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z
+      .object({
+        classId: uuid.optional(),
+        previous: z.string().max(500).nullable(),
+        change: pickupImageChange,
+      })
+      .parse(input),
+  )
+  .handler(async ({ context, data: { classId, previous, change } }) => {
+    const { assertOwner, storeImageBytes, removeImage } =
+      await import("@/lib/control-center.server");
+    await assertOwner(context);
+    const db = await database();
+    const table = classId
+      ? { name: "popup_classes", column: "portrait", id: classId }
+      : { name: "business_settings", column: "popup_apron_url", id: true };
+    let path: string | undefined;
+    let url = change.action === "url" ? change.url : null;
+
+    if (change.action === "upload") {
+      const bytes = Uint8Array.from(atob(change.base64), (value) => value.charCodeAt(0));
+      const webp = change.type === "image/webp";
+      const valid = webp
+        ? new TextDecoder().decode(bytes.slice(0, 4)) === "RIFF" &&
+          new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP"
+        : bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+      if (!valid || bytes.length > maxPickupImageBytes)
+        throw new Error("Upload a processed WebP or JPEG image.");
+      const file = crypto.randomUUID() + (webp ? ".webp" : ".jpg");
+      path = pickupImagePath(file);
+      if (!path) throw new Error("Could not name the image.");
+      await storeImageBytes(path, change.type, bytes);
+      url = pickupImageUrl(file);
+    }
+
+    const update = db
+      .from(table.name)
+      .update({ [table.column]: url })
+      .eq("id", table.id);
+    const { data: saved, error } = await (
+      previous === null ? update.is(table.column, null) : update.eq(table.column, previous)
+    )
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("Could not save the pickup image. Refresh before retrying.");
+    if (!saved) {
+      await removeImage(path);
+      throw new Error("The image setting changed. Refresh and try again.");
+    }
+    if (previous !== url) await removeImage(storedPickupImagePath(previous));
     return { ok: true };
   });

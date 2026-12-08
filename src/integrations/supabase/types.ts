@@ -27,6 +27,7 @@ export type Database = {
           order_open_time: string;
           parent_name: string;
           pod_enabled: boolean;
+          popup_apron_url: string | null;
           promo_enabled: boolean;
           promo_message: string;
           service_days: number[];
@@ -51,6 +52,7 @@ export type Database = {
           order_open_time?: string;
           parent_name?: string;
           pod_enabled?: boolean;
+          popup_apron_url?: string | null;
           promo_enabled?: boolean;
           promo_message?: string;
           service_days?: number[];
@@ -75,6 +77,7 @@ export type Database = {
           order_open_time?: string;
           parent_name?: string;
           pod_enabled?: boolean;
+          popup_apron_url?: string | null;
           promo_enabled?: boolean;
           promo_message?: string;
           service_days?: number[];
@@ -898,3 +901,4 @@ export type Enums<
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
