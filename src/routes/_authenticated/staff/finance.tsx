@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Banknote, CircleCheckBig, Plus, ReceiptText } from "lucide-react";
 import { StaffNav } from "@/components/StaffNav";
+import { WeeklyPayouts } from "@/components/WeeklyPayouts";
 import { formatCedis } from "@/lib/format";
 import { getMyAccess } from "@/lib/staff.functions";
 import {
@@ -151,6 +152,11 @@ function FinancePage() {
               Finance records
             </p>
             <h1 className="mt-1 text-3xl font-bold">Finance</h1>
+            {access.data.isOwner && (
+              <a className="text-sm font-semibold text-primary underline" href="#weekly-payouts">
+                Weekly payouts
+              </a>
+            )}
             <p className="mt-1 text-sm text-muted-foreground">
               Website orders and sales made outside the app are tracked separately and combined.
             </p>
@@ -176,6 +182,8 @@ function FinancePage() {
             </label>
           </div>
         </div>
+
+        {access.data.isOwner && <WeeklyPayouts />}
 
         <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <Metric label="Booked sales" value={formatCedis(summary?.bookedSales ?? 0)} />
