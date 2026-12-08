@@ -16,6 +16,7 @@ import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ClassPickupRouteImport } from './routes/class-pickup'
 import { Route as OrderConfirmationRouteImport } from './routes/order-confirmation'
+import { Route as ResetStaffPasswordRouteImport } from './routes/reset-staff-password'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -55,6 +56,11 @@ const ClassPickupRoute = ClassPickupRouteImport.update({
 const OrderConfirmationRoute = OrderConfirmationRouteImport.update({
   id: '/order-confirmation',
   path: '/order-confirmation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetStaffPasswordRoute = ResetStaffPasswordRouteImport.update({
+  id: '/reset-staff-password',
+  path: '/reset-staff-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StaffRoute = StaffRouteImport.update({
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/class-pickup': typeof ClassPickupRoute
   '/order-confirmation': typeof OrderConfirmationRoute
+  '/reset-staff-password': typeof ResetStaffPasswordRoute
   '/staff': typeof StaffRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/class-pickup': typeof ClassPickupRoute
   '/order-confirmation': typeof OrderConfirmationRoute
+  '/reset-staff-password': typeof ResetStaffPasswordRoute
   '/staff': typeof StaffRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/class-pickup': typeof ClassPickupRoute
   '/order-confirmation': typeof OrderConfirmationRoute
+  '/reset-staff-password': typeof ResetStaffPasswordRoute
   '/staff': typeof StaffRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/class-pickup'
     | '/order-confirmation'
+    | '/reset-staff-password'
     | '/staff'
     | '/admin'
     | '/settings'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/class-pickup'
     | '/order-confirmation'
+    | '/reset-staff-password'
     | '/staff'
     | '/admin'
     | '/settings'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/class-pickup'
     | '/order-confirmation'
+    | '/reset-staff-password'
     | '/staff'
     | '/_authenticated/admin'
     | '/_authenticated/settings'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   ClassPickupRoute: typeof ClassPickupRoute
   OrderConfirmationRoute: typeof OrderConfirmationRoute
+  ResetStaffPasswordRoute: typeof ResetStaffPasswordRoute
   StaffRoute: typeof StaffRoute
 }
 
@@ -241,6 +254,13 @@ declare module '@tanstack/react-router' {
       path: '/order-confirmation'
       fullPath: '/order-confirmation'
       preLoaderRoute: typeof OrderConfirmationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-staff-password': {
+      id: '/reset-staff-password'
+      path: '/reset-staff-password'
+      fullPath: '/reset-staff-password'
+      preLoaderRoute: typeof ResetStaffPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/staff': {
@@ -315,6 +335,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   ClassPickupRoute: ClassPickupRoute,
   OrderConfirmationRoute: OrderConfirmationRoute,
+  ResetStaffPasswordRoute: ResetStaffPasswordRoute,
   StaffRoute: StaffRoute,
 }
 export const routeTree = rootRouteImport

@@ -9,7 +9,7 @@ const fieldClass =
 
 export function StaffLogin() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -22,12 +22,29 @@ export function StaffLogin() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!email.trim() || password.length < 6) {
+    if (mode === "reset" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      toast.error("Enter a valid email address.");
+      return;
+    }
+    if (mode !== "reset" && (!email.trim() || password.length < 6)) {
       toast.error("Enter a valid email and a password of at least 6 characters.");
       return;
     }
     setBusy(true);
     try {
+      if (mode === "reset") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: window.location.origin + "/reset-staff-password",
+        });
+        if (error) {
+          toast.error("Could not request a reset link. Please try again in a few minutes.");
+          return;
+        }
+        toast.success(
+          "If an account exists for that email, check your inbox and spam folder for a reset link.",
+        );
+        return;
+      }
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -46,7 +63,13 @@ export function StaffLogin() {
       }
       navigate({ to: "/staff/dashboard", replace: true });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not sign you in.");
+      toast.error(
+        mode === "reset"
+          ? "Could not request a reset link. Please try again in a few minutes."
+          : error instanceof Error
+            ? error.message
+            : "Could not sign you in.",
+      );
     } finally {
       setBusy(false);
     }
@@ -66,10 +89,16 @@ export function StaffLogin() {
         </Link>
         <div className="surface-card p-6">
           <h1 className="text-2xl font-bold">
-            {mode === "signin" ? "Staff login" : "Create staff account"}
+            {mode === "reset"
+              ? "Reset staff password"
+              : mode === "signin"
+                ? "Staff login"
+                : "Create staff account"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Customers do not need an account. This entrance is for the Einyornose team.
+            {mode === "reset"
+              ? "Enter the email address you use for your staff account."
+              : "Customers do not need an account. This entrance is for the Einyornose team."}
           </p>
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
             <label className="block text-sm font-semibold">
@@ -82,30 +111,56 @@ export function StaffLogin() {
                 onChange={(event) => setEmail(event.target.value)}
               />
             </label>
-            <label className="block text-sm font-semibold">
-              Password
-              <input
-                type="password"
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                className={`${fieldClass} mt-1.5`}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
+            {mode !== "reset" && (
+              <label className="block text-sm font-semibold">
+                Password
+                <input
+                  type="password"
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                  className={`${fieldClass} mt-1.5`}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </label>
+            )}
             <button
               type="submit"
               disabled={busy}
               className="h-12 w-full rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-60"
             >
-              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+              {busy
+                ? "Please wait…"
+                : mode === "reset"
+                  ? "Email reset link"
+                  : mode === "signin"
+                    ? "Sign in"
+                    : "Create account"}
             </button>
           </form>
+          {mode === "signin" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setPassword("");
+                setMode("reset");
+              }}
+              className="mt-4 w-full text-sm font-medium text-muted-foreground underline hover:text-foreground"
+            >
+              Forgot password?
+            </button>
+          )}
           <button
             type="button"
+            disabled={busy}
             onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
             className="mt-4 w-full text-sm font-medium text-muted-foreground underline hover:text-foreground"
           >
-            {mode === "signin" ? "Need an account? Create one" : "Already have an account? Sign in"}
+            {mode === "reset"
+              ? "Back to staff login"
+              : mode === "signin"
+                ? "Need an account? Create one"
+                : "Already have an account? Sign in"}
           </button>
         </div>
       </div>
