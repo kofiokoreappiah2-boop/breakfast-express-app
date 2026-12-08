@@ -3,6 +3,7 @@ import { StaffLogin } from "@/components/StaffLogin";
 
 export const Route = createFileRoute("/staff")({
   ssr: false,
+  codeSplitGroupings: [],
   head: () => ({
     meta: [
       { title: "Staff Login — Einyornose" },
