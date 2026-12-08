@@ -76,6 +76,7 @@ function PickupForm({ code }: { code?: string }) {
     refetchInterval: 8000,
   });
   const run = stock.data?.run;
+  const profile = stock.data?.profile;
   const request = useMutation({
     mutationFn: (pickup: PickupAttempt) =>
       reserve({
@@ -116,8 +117,37 @@ function PickupForm({ code }: { code?: string }) {
   return (
     <main className="mx-auto max-w-lg space-y-4 p-5">
       <p className="font-semibold text-primary">Einyornose</p>
-      <h1 className="text-3xl font-bold">{run?.label ?? "Class pickup"}</h1>
+      <h1 className="text-3xl font-bold">{profile?.label ?? run?.label ?? "Class pickup"}</h1>
+      {profile && (
+        <div className="grid max-w-xs grid-cols-2 gap-3">
+          <div>
+            {profile.portrait && (
+              <img
+                src={profile.portrait}
+                alt={profile.repName ?? "Class rep"}
+                referrerPolicy="no-referrer"
+                className="aspect-[4/5] w-full rounded-xl object-cover"
+              />
+            )}
+            {profile.repName && (
+              <p className="mt-1 text-sm font-semibold">{profile.repName} · Class rep</p>
+            )}
+          </div>
+          <img
+            src="/class-pickup-apron.webp"
+            alt="Einyornose plum apron hanging on a peg"
+            width={640}
+            height={800}
+            className="aspect-[4/5] w-full rounded-xl object-contain"
+          />
+        </div>
+      )}
       <p>Collect in class and pay at handover.</p>
+      {profile?.momo && (
+        <p className="text-sm">
+          MoMo at handover: <strong>{profile.momo}</strong>
+        </p>
+      )}
       {currentAttempt?.confirmed && (
         <section className="surface-card space-y-3 border border-primary/30 p-5">
           <div role="status">

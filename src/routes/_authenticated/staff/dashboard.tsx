@@ -27,6 +27,12 @@ function StaffDashboard() {
     return (
       <main className="mx-auto max-w-md px-4 py-20 text-center">
         <h1 className="text-3xl font-bold">Morning access required</h1>
+        <Link
+          to="/staff/class-popup"
+          className="mt-4 inline-block font-semibold text-primary underline"
+        >
+          Open your class pop-up
+        </Link>
         <p className="mt-3 text-muted-foreground">
           Ask the owner to add Morning operations to your account.
         </p>

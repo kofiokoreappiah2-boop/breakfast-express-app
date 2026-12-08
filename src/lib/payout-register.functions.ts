@@ -25,7 +25,7 @@ export const getWeeklyPayouts = createServerFn({ method: "GET" })
     const db = await payoutClient();
     const week = payoutWeek(data.date);
     const { data: entries, error } = await db
-      .from("payout_sales_entries")
+      .from("payout_sales_report")
       .select(
         "id,sale_date,class_name,seller,payees,cash_pesewas,momo_pesewas,standard_margin_pesewas,allocation_units",
       )

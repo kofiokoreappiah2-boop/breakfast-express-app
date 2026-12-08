@@ -76,8 +76,8 @@ export function WeeklyPayouts() {
       <header>
         <h2 className="text-2xl font-bold">Weekly payouts</h2>
         <p className="text-sm text-muted-foreground">
-          Enter confirmed paid quantities once per date, class and rep. This register calculates
-          allocations for payout. Record sales income in Finance.
+          Paid class pop-up sales appear automatically. Enter paid quantities from off-app sales
+          once per date, class and rep, and record that income in Finance.
         </p>
       </header>
       <details className="rounded-xl border p-4">
