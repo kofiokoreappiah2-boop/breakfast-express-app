@@ -20,7 +20,7 @@ export function StaffNav() {
     access.data?.canViewFinance
       ? { to: "/staff/finance" as const, label: "Finance", icon: WalletCards }
       : null,
-    access.data?.isOwner
+    access.data?.canClassPopup
       ? { to: "/staff/class-popup" as const, label: "Class pop-up", icon: Store }
       : null,
     access.data?.isOwner ? { to: "/settings" as const, label: "Settings", icon: Settings } : null,
@@ -38,11 +38,14 @@ export function StaffNav() {
             <Link
               key={to}
               to={to}
+              aria-label={label}
               className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"
               activeProps={{ className: "bg-secondary text-primary" }}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">{label}</span>
+              <span className={to === "/staff/class-popup" ? undefined : "hidden sm:inline"}>
+                {label}
+              </span>
             </Link>
           ))}
           <button

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { inviteStaffSchema, staffUpdateSchema } from "@/lib/staff.schemas";
 import type { StaffPermission } from "@/lib/staff.schemas";
@@ -23,6 +24,18 @@ export const getMyAccess = createServerFn({ method: "GET" })
     const permissions = (permissionRows ?? []).map((row) => row.permission as StaffPermission);
     const can = (permission: StaffPermission) =>
       isOwner || (isStaff && permissions.includes(permission));
+    let canClassPopup = isOwner;
+    if (!isOwner && isStaff) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const db = supabaseAdmin as unknown as SupabaseClient;
+      const { data: assignments } = await db
+        .from("popup_classes")
+        .select("id")
+        .eq("rep_id", context.userId)
+        .eq("active", true)
+        .limit(1);
+      canClassPopup = Boolean(assignments?.length);
+    }
     return {
       isOwner,
       isStaff,
@@ -32,6 +45,7 @@ export const getMyAccess = createServerFn({ method: "GET" })
       canManageOrders: can("orders.manage"),
       canViewFinance: can("finance.view") || can("finance.manage"),
       canManageFinance: can("finance.manage"),
+      canClassPopup,
     };
   });
 
