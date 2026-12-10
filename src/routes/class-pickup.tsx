@@ -135,7 +135,9 @@ function PickupForm({ code }: { code?: string }) {
               />
             )}
             {profile?.repName && (
-              <p className="mt-1 text-sm font-semibold">{profile.repName} · Class rep</p>
+              <p className="mt-1 text-sm font-semibold">
+                {profile.repName} · {profile.repTitle ?? "Class rep"}
+              </p>
             )}
           </div>
           <img

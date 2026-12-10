@@ -128,6 +128,7 @@ function ClassSetup({ group, onSaved }: { group?: PopupClass; onSaved: () => voi
             label: read("label") ?? "",
             repEmail: read("email"),
             repName: read("repName"),
+            repTitle: read("repTitle"),
             momo: read("momo"),
             payees: {
               delivery: read("delivery"),
@@ -155,6 +156,16 @@ function ClassSetup({ group, onSaved }: { group?: PopupClass; onSaved: () => voi
         <label>
           Rep name
           <input className={input} name="repName" defaultValue={group?.rep_name ?? ""} />
+        </label>
+        <label>
+          Pickup page title
+          <input
+            className={input}
+            name="repTitle"
+            maxLength={80}
+            placeholder="Class rep"
+            defaultValue={group?.rep_title ?? ""}
+          />
         </label>
         <label>
           Rep MoMo number

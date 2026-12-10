@@ -19,7 +19,13 @@ export type PopupState = {
     access_code: string;
     settlement: Settlement | null;
   };
-  profile?: { label: string; repName?: string; portrait?: string; momo?: string };
+  profile?: {
+    label: string;
+    repName?: string;
+    repTitle?: string;
+    portrait?: string;
+    momo?: string;
+  };
   apron?: string;
   stock: { product_id: string; label: string; price: number; remaining: number }[];
   sales: {
@@ -52,6 +58,7 @@ export type PopupClass = {
   active: boolean;
   rep_email?: string;
   rep_name?: string;
+  rep_title?: string | null;
   momo?: string;
   portrait?: string;
   portraitPreview?: string;
@@ -132,11 +139,23 @@ export const browseClassPopup = createServerFn({ method: "GET" })
     const state = await popupRpc<PopupState>("browse", data);
     if (!state.profile && !state.run) return state;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: settings } = await supabaseAdmin
-      .from("business_settings")
-      .select("popup_apron_url")
-      .eq("id", true)
-      .maybeSingle();
+    const db = await database();
+    const [{ data: settings }, { data: group }] = await Promise.all([
+      supabaseAdmin
+        .from("business_settings")
+        .select("popup_apron_url")
+        .eq("id", true)
+        .maybeSingle(),
+      state.profile
+        ? db
+            .from("popup_classes")
+            .select("rep_title")
+            .eq("code", data.code)
+            .eq("active", true)
+            .maybeSingle()
+        : { data: null },
+    ]);
+    if (state.profile && group?.rep_title) state.profile.repTitle = group.rep_title;
     return { ...state, apron: settings?.popup_apron_url ?? undefined };
   });
 
@@ -190,7 +209,7 @@ export const listPopupClasses = createServerFn({ method: "GET" })
       .from("popup_classes")
       .select(
         isOwner
-          ? "id,label,code,active,rep_email,rep_name,momo,portrait,payees"
+          ? "id,label,code,active,rep_email,rep_name,rep_title,momo,portrait,payees"
           : "id,label,code,active,rep_name,momo,portrait",
       )
       .order("label");
@@ -237,6 +256,7 @@ export const configurePopupClass = createServerFn({ method: "POST" })
         label: shortName,
         repEmail: z.string().trim().email().optional(),
         repName: shortName.optional(),
+        repTitle: shortName.optional(),
         momo: z
           .string()
           .trim()
@@ -256,11 +276,12 @@ export const configurePopupClass = createServerFn({ method: "POST" })
     const { assertOwner } = await import("@/lib/control-center.server");
     await assertOwner(context);
     const db = await database();
-    const { error } = await db.rpc("configure_popup_class_preserving_portrait", {
+    const { error } = await db.rpc("configure_popup_class_with_title", {
       p_id: data.id ?? null,
       p_label: data.label,
       p_email: data.repEmail ?? null,
       p_rep_name: data.repName ?? null,
+      p_rep_title: data.repTitle ?? null,
       p_momo: data.momo ?? null,
       p_payees: data.payees,
       p_active: data.active,
